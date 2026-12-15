@@ -4,7 +4,7 @@
 	import VideoPic from './UI/ClipsPic.svelte';
 	import FeaturedPic from './UI/FeaturedPic.svelte';
 	import ArtDialogue from './UI/ArtDialogue.svelte';
-	import featuredData from '$lib/db/art-video.json';
+	import featuredData from '#lib/db/art-video.json';
 
 	const images = getContext('images');
 	const videos = getContext('videos');
@@ -145,8 +145,6 @@
 </dialog>
 
 <style lang="scss">
-	$transition-duration: 0.3s;
-
 	:global(.art-grid-div) {
 		position: relative;
 		overflow: hidden;
@@ -158,6 +156,7 @@
 	}
 
 	dialog {
+		--transition-duration: 0.3s;
 		height: 100dvh;
 		max-height: 100dvh;
 		flex-direction: column;
@@ -168,8 +167,8 @@
 		margin: auto;
 		filter: drop-shadow(0 0 16px black);
 		transition:
-			opacity $transition-duration ease,
-			display $transition-duration ease allow-discrete;
+			opacity var(--transition-duration) ease,
+			display var(--transition-duration) ease allow-discrete;
 		opacity: 0;
 
 		&[open] {
@@ -186,9 +185,9 @@
 			background-color: rgba(0, 0, 0, 0.7);
 			backdrop-filter: blur(4px);
 			transition:
-				opacity $transition-duration ease,
-				backdrop-filter $transition-duration ease,
-				display $transition-duration ease allow-discrete;
+				opacity var(--transition-duration) ease,
+				backdrop-filter var(--transition-duration) ease,
+				display var(--transition-duration) ease allow-discrete;
 			opacity: 0;
 		}
 

@@ -10,19 +10,19 @@
 		);
 	}
 
-	const svgImages = import.meta.glob('$lib/assets/images/**/*.svg', {
+	const svgImages = import.meta.glob('#lib/assets/images/**/*.svg', {
 		eager: true,
 		import: 'default'
 	});
 
-	const images = import.meta.glob('$lib/assets/images/**/*.{jpg,jpeg,png,webp,apng}', {
+	const images = import.meta.glob('#lib/assets/images/**/*.{jpg,jpeg,png,webp,apng}', {
 		eager: true,
 		query: {
 			enhanced: true
 		}
 	});
 
-	const videos = import.meta.glob('$lib/assets/videos/**/*.{mp4,webm,mov}', {
+	const videos = import.meta.glob('#lib/assets/videos/**/*.{mp4,webm,mov}', {
 		eager: true,
 		import: 'default'
 	});

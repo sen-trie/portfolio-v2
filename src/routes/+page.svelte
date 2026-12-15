@@ -1,6 +1,6 @@
 <script>
 	import { getContext } from 'svelte';
-	import { replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { fly, fade } from 'svelte/transition';
 	import { onMount } from 'svelte';
 	import About from './SimpleVersion/About.svelte';
@@ -58,7 +58,7 @@
 
 		const hash = side === 'left' ? '#dev' : '#art';
 		if (window.location.hash !== hash) {
-			replaceState(window.location.pathname + hash);
+			goto(hash, { shallow: true, replace: true });
 		}
 
 		// After state update, restore scroll to top of greenSection without user seeing movement
@@ -152,9 +152,9 @@
 					<Dev />
 				</div>
 				<div class="content-footer">
-					<button class="click-button" onclick={() => handleClick('right')}
-						>Switch to art side</button
-					>
+					<button class="click-button" onclick={() => handleClick('right')}>
+						Switch to art side
+					</button>
 				</div>
 			</div>
 			<div
@@ -181,9 +181,9 @@
 					<Art />
 				</div>
 				<div class="content-footer">
-					<button class="click-button" onclick={() => handleClick('left')}
-						>Switch to dev side</button
-					>
+					<button class="click-button" onclick={() => handleClick('left')}>
+						Switch to dev side
+					</button>
 				</div>
 			</div>
 		{/if}
@@ -231,18 +231,17 @@
 		}
 	}
 
-	$button-size: 48px;
-
 	.switch-side-button {
+		--button-size: 48px;
 		position: sticky;
 		z-index: 10;
 		width: fit-content;
-		height: $button-size;
+		height: var(--button-size);
 		top: 0px;
 		transform: translateY(28px);
 		margin-left: auto;
 		margin-right: 56px;
-		margin-bottom: calc(-1 * $button-size);
+		margin-bottom: calc(-1 * var(--button-size));
 		opacity: 0;
 		transition: opacity 1s ease;
 		perspective: 1000px;

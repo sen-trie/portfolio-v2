@@ -2,7 +2,7 @@
 	import DevCarousel from './UI/DevCarousel.svelte';
 	import { getContext } from 'svelte';
 	import { fly } from 'svelte/transition';
-	import devItems from '$lib/db/dev-items.json';
+	import devItems from '#lib/db/dev-items.json';
 
 	const svgImages = getContext('svg');
 </script>
