@@ -1,46 +1,83 @@
 <script>
-	let { img, key, openDialog } = $props();
+	import CirclePlay from '@lucide/svelte/icons/circle-play';
+	let { img, sizes, priority, title, onclick } = $props();
 </script>
 
-<button
-	class="art-grid-div art-grid-item art-video flexbox"
-	onclick={(e) => openDialog(e, key)}
-	aria-label="click"
->
-	<enhanced:img src={img.default} alt="Video thumbnail" />
-	<svg
-		class="icon icon-tabler"
-		width="56"
-		height="56"
-		viewBox="0 0 24 24"
-		stroke-width="1"
-		stroke="#eed695"
-		fill="none"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-	>
-		<path stroke="none" d="M0 0h24v24H0z" fill="none" />
-		<path d="M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5" />
-		<path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0v2.5" />
-		<path d="M14 10.5a1.5 1.5 0 0 1 3 0v1.5" />
-		<path
-			d="M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7l-.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"
-		/>
-		<path d="M5 3l-1 -1" />
-		<path d="M4 7h-1" />
-		<path d="M14 3l1 -1" />
-		<path d="M15 6h1" />
-	</svg>
+<button {onclick} aria-label={`Watch ${title}`}>
+	<enhanced:img
+		src={img}
+		{sizes}
+		alt=""
+		loading="eager"
+		fetchpriority={priority ? 'high' : 'auto'}
+		decoding="async"
+	/>
+	<span>
+		<CirclePlay strokeWidth={1.4} size={20} aria-hidden="true" />
+		{title}
+	</span>
 </button>
 
-<style lang="scss">
-	.art-grid-div {
+<style>
+	button {
+		-webkit-tap-highlight-color: transparent;
+		grid-column: span 2;
 		position: relative;
-		display: flex;
+		aspect-ratio: 16 / 9;
 		overflow: hidden;
-		cursor: pointer;
-		border: none;
-		background: none;
-		padding: 0;
+		clip-path: inset(0 round var(--border-radius));
+		border: 2px solid rgba(255, 255, 255, 0.2);
+		background: #0f221f;
+		border-radius: var(--border-radius);
+		text-align: left;
+	}
+
+	button:nth-child(-n + 2) {
+		grid-column: span 3;
+	}
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	span {
+		position: absolute;
+		inset: auto 0 0;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 36px 14px 12px;
+		background: linear-gradient(transparent, rgba(0, 0, 0, 0.9));
+		font-family: var(--art-title-font);
+		font-size: 16px;
+		font-weight: 700;
+	}
+
+	span :global(svg) {
+		flex: none;
+		color: #eed695;
+	}
+
+	button:hover span,
+	button:focus-visible span {
+		color: #eed695;
+	}
+
+	@media (max-width: 768px) {
+		button {
+			grid-column: span 3;
+		}
+		button:first-child {
+			grid-column: span 6;
+		}
+		span {
+			font-size: 13px;
+			padding: 20px 8px 8px;
+			gap: 5px;
+			line-height: 1.2;
+		}
 	}
 </style>

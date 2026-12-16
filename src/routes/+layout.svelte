@@ -18,6 +18,7 @@
 	const images = import.meta.glob(
 		[
 			'../lib/assets/images/**/*.{jpg,jpeg,png,webp,apng}',
+			'!../lib/assets/images/art/**',
 			'!../lib/assets/images/dev/**'
 		],
 		{
@@ -34,12 +35,44 @@
 		query: { enhanced: true, w: '384;480;640;768;960', format: 'webp', quality: 85 }
 	});
 
+	// Width descriptors let the viewer request a screen-sized image on high-DPI phones.
+	const artwork = import.meta.glob(
+		['../lib/assets/images/art/**/*.{jpg,jpeg,png,webp,apng}', '!../lib/assets/images/art/tb*'],
+		{
+			eager: true,
+			query: { enhanced: true, w: '768;1080;1440;1920;2560', format: 'webp', quality: 88 }
+		}
+	);
+	// Separate preview sizes from the full artwork used by the gallery viewer.
+	const galleryThumbs = import.meta.glob(
+		['../lib/assets/images/art/*.{jpg,jpeg,png,webp,apng}', '!../lib/assets/images/art/tb*'],
+		{
+			eager: true,
+			import: 'default',
+			query: { enhanced: true, w: '256;384;512;640', format: 'webp', quality: 85 }
+		}
+	);
+	const viewThumbs = import.meta.glob('../lib/assets/images/art/*/*.webp', {
+		eager: true,
+		import: 'default',
+		query: { enhanced: true, imgWidth: 480, format: 'webp', quality: 85 }
+	});
+	const featuredThumbs = import.meta.glob('../lib/assets/images/art/tb*.{jpg,jpeg,png,webp}', {
+		eager: true,
+		import: 'default',
+		query: { enhanced: true, w: '384;512;640;768;960', format: 'webp', quality: 85 }
+	});
+
 	const videos = import.meta.glob('../lib/assets/videos/**/*.{mp4,webm,mov}', {
 		eager: true,
 		import: 'default'
 	});
 
-	setContext('images', simplify({ ...images, ...projects }, '/assets/images/'));
+	setContext(
+		'artThumbs',
+		simplify({ ...galleryThumbs, ...featuredThumbs, ...viewThumbs }, '/assets/images/art/')
+	);
+	setContext('images', simplify({ ...images, ...projects, ...artwork }, '/assets/images/'));
 	setContext('svg', simplify(svgImages, '/assets/images/'));
 	setContext('videos', simplify(videos, '/assets/videos/'));
 </script>
