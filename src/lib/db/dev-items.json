@@ -1,5 +1,20 @@
 [
 	{
+		"name": "NineSync",
+		"desc": "A Blender add-on that brings MikuMikuDance (MMD) projects, accessories and visual effects into Blender.<br/><br/>I wanted to collaborate with MMD animators, so I built NineSync to make it easier to work on the same scene across both programs.",
+		"tech": ["Blender", "Python"],
+		"repo": "https://github.com/sen-trie/nine-sync-release",
+		"site": "https://ninesync-docs.sentrie.workers.dev/",
+		"fit": "widescreen",
+		"image": ["ninesync0", "ninesync1", "ninesync2"],
+		"imageAlt": [
+			"NineSync artwork with Cirno and the add-on logo",
+			"Flandre animation with the original reference in the corner",
+			"Reisen surrounded by glowing purple orbs and arcs of light"
+		],
+		"year": "Nov 2026 - Ongoing"
+	},
+	{
 		"name": "Basil Club - Recipe Site",
 		"desc": "A personal recipe collection. Adapted recipes from well-known sources, organized for easy reference while baking.<br/><br/>I wanted to create a 'clean' version of my recipes, since many online recipe websites are cluttered with ads and lengthy stories.",
 		"tech": ["Svelte", "JavaScript"],

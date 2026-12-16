@@ -1,21 +1,36 @@
 <script>
+	import ProjectDescription from './UI/ProjectDescription.svelte';
 	import DevCarousel from './UI/DevCarousel.svelte';
 	import { getContext } from 'svelte';
-	import { fly } from 'svelte/transition';
 	import devItems from '#lib/db/dev-items.json';
 
+	let { loadSlides } = $props();
 	const svgImages = getContext('svg');
 </script>
 
 {#snippet visitLinks(project)}
-	<a class="visit-link click-button" href={project.repo} target="_blank">Source Code</a>
+	<a
+		class="visit-link click-button"
+		href={project.repo}
+		target="_blank"
+		rel="external noopener noreferrer"
+	>
+		Source Code
+	</a>
 	{#if project.site}
-		<a class="visit-link click-button" href={project.site} target="_blank">Visit Site</a>
+		<a
+			class="visit-link click-button"
+			href={project.site}
+			target="_blank"
+			rel="external noopener noreferrer"
+		>
+			Visit Site
+		</a>
 	{/if}
 {/snippet}
 
 <h1 class="content-title">Projects</h1>
-{#each devItems as project}
+{#each devItems as project, index (project.name)}
 	<div class="dev-block">
 		<div class="mobile-link flexbox">
 			{@render visitLinks(project)}
@@ -27,7 +42,7 @@
 					<h4 class="block-date"><i>{project.year}</i></h4>
 				</div>
 				<div class="block-ingredients">
-					{#each project.tech as tech}
+					{#each project.tech as tech (tech)}
 						<span class="flexbox">
 							<img
 								class="tech-svg"
@@ -39,10 +54,10 @@
 					{/each}
 				</div>
 			</div>
-			<h3 class="block-desc">{@html project.desc}</h3>
+			<h3 class="block-desc"><ProjectDescription text={project.desc} /></h3>
 		</div>
 		<div class="block-pic flexbox">
-			<DevCarousel {project} />
+			<DevCarousel {project} {loadSlides} eager={index < 2} />
 			<div class="desktop-link flexbox">
 				{@render visitLinks(project)}
 			</div>
@@ -51,16 +66,11 @@
 {/each}
 
 <style lang="scss">
-	.content-title {
-		padding-bottom: 16px;
-		border-bottom: 2px solid white;
-	}
-
 	.dev-block {
 		display: flex;
 		flex-direction: row;
 		justify-content: space-between;
-		margin: 32px 0;
+		margin-bottom: 32px;
 		min-height: 350px;
 		padding: 16px 24px;
 		overflow: hidden;
@@ -117,8 +127,6 @@
 		.block-top {
 			border-bottom: 2px solid var(--text-main);
 			padding-bottom: 12px;
-			justify-content: space-between;
-			align-items: flex-start;
 			width: 100%;
 		}
 	}
@@ -140,7 +148,6 @@
 		.visit-link {
 			background-color: #e19898;
 			color: #1c0e1a;
-			transition: all 0.3s ease;
 			font-size: 14px;
 
 			&:hover {
@@ -182,7 +189,6 @@
 		.block-pic {
 			height: unset;
 			width: 100%;
-			aspect-ratio: unset;
 			margin-bottom: 12px;
 		}
 

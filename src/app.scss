@@ -1,48 +1,33 @@
 :root {
 	color-scheme: light dark;
 
-	--colour-dull-black: rgba(0, 0, 0, 0.3);
-	--colour-dim: rgba(0, 0, 0, 0.7);
-	--colour-bright: rgba(255, 255, 255, 0.7);
-	--colour-dull-bright: rgba(255, 255, 255, 0.3);
-
 	--text-main: #f3ede5;
-
-	--light-bg: #f3ede5;
-	--light-text-strong: #2d1810;
-	--light-accent: #96573b;
-	--light-accent-strong: #442214;
-	--light-green: #bfdf9e;
-	--light-green-strong: #9dc275;
-	--light-green-deep: #2f4418;
-
-	--dark-bg: #1b1814;
-	--dark-text-strong: #fff3ef;
-	--dark-accent: #96573b;
-	--dark-accent-strong: #f3e1da;
-	--dark-green: #2f4418;
-	--dark-green-strong: #5b7440;
-	--dark-green-deep: #bfdf9e;
-
-	--screen-md: 768px;
 
 	--border-radius: 8px;
 }
 
-@font-face {
-	font-family: 'Nunito';
-	src: url('/fonts/Nunito-VariableFont_wght.ttf') format('truetype');
-	font-weight: 100 1000;
-	font-style: normal;
-	font-display: swap;
-}
+// Keep the full faces available for text outside the common Latin range.
+@each $style,
+	$name in (normal: 'Nunito-VariableFont_wght', italic: 'Nunito-Italic-VariableFont_wght')
+{
+	@font-face {
+		font-family: 'Nunito';
+		src: url('/fonts/#{$name}.ttf') format('truetype');
+		font-weight: 200 1000;
+		font-style: $style;
+		font-display: swap;
+		// Skip the full font for Japanese and emoji, which Nunito cannot render.
+		unicode-range: U+0100-05FF, U+1E00-1EFF, U+2070-22FF, U+2500-27FF, U+F800-FBFF;
+	}
 
-@font-face {
-	font-family: 'Nunito';
-	src: url('/fonts/Nunito-Italic-VariableFont_wght.ttf') format('truetype');
-	font-weight: 100 1000;
-	font-style: italic;
-	font-display: swap;
+	@font-face {
+		font-family: 'Nunito';
+		src: url('/fonts/#{$name}-latin.woff2') format('woff2');
+		font-weight: 200 1000;
+		font-style: $style;
+		font-display: swap;
+		unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF;
+	}
 }
 
 * {
@@ -68,19 +53,21 @@ body {
 	overflow-x: hidden;
 
 	background-color: #f5f0e8;
-	background-image: linear-gradient(
-		to bottom,
-		transparent 31px,
-		#d4d4d4 31px,
-		#d4d4d4 32px,
-		transparent 32px
-	);
-	background-size: 100% 32px;
-	background-position: 0 8px;
+}
 
-	&:has(dialog[open]) {
-		overflow: hidden;
-	}
+html.viewer-open {
+	overflow: hidden;
+}
+html.viewer-open body {
+	padding-inline-end: var(--viewer-gutter, 0px);
+}
+
+dialog {
+	overflow: hidden;
+}
+
+dialog button {
+	-webkit-tap-highlight-color: transparent;
 }
 
 .flexbox {
@@ -108,10 +95,19 @@ button {
 }
 
 .content-title {
-	padding-top: 48px;
+	padding-block: 48px 16px;
+	line-height: 38px;
+	border-bottom: 2px solid currentColor;
+
+	&:first-child {
+		margin-bottom: 32px;
+	}
 }
 
+body,
 .notebook-div {
+	--rule-color: #d4d4d4;
+	background-image: linear-gradient(transparent calc(100% - 1px), var(--rule-color) 0);
 	background-size: 100% 32px;
 	background-position: 0 8px;
 }
@@ -121,36 +117,11 @@ button {
 	padding: 10px 32px;
 	border: none;
 	border-radius: var(--border-radius);
-	transition: all 0.3s ease;
+	transition:
+		background-color 0.3s ease,
+		color 0.3s ease;
 	font-size: 1rem;
 	font-weight: 600;
-}
-
-.icon-tabler {
-	position: absolute;
-	left: 50%;
-	translate: -50% 0;
-	padding: 8px;
-	border: 2px solid hsla(44, 72%, 76%, 0.7);
-	background-color: hsla(0, 0%, 0%, 0.8);
-	border-radius: var(--border-radius);
-	pointer-events: none;
-	transition: scale 0.3s ease;
-}
-
-.art-grid-div video,
-picture {
-	transition: scale 0.3s ease;
-}
-
-.art-grid-div:hover {
-	picture {
-		scale: 1.05;
-	}
-
-	.icon-tabler {
-		scale: 1.15;
-	}
 }
 
 @media (max-width: 768px) {
@@ -160,6 +131,11 @@ picture {
 
 	.content-title {
 		padding-top: 24px;
+		line-height: 30px;
+
+		&:first-child {
+			margin-bottom: 16px;
+		}
 	}
 
 	h1 {

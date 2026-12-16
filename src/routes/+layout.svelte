@@ -10,24 +10,36 @@
 		);
 	}
 
-	const svgImages = import.meta.glob('#lib/assets/images/**/*.svg', {
+	const svgImages = import.meta.glob('../lib/assets/images/**/*.svg', {
 		eager: true,
 		import: 'default'
 	});
 
-	const images = import.meta.glob('#lib/assets/images/**/*.{jpg,jpeg,png,webp,apng}', {
-		eager: true,
-		query: {
-			enhanced: true
+	const images = import.meta.glob(
+		[
+			'../lib/assets/images/**/*.{jpg,jpeg,png,webp,apng}',
+			'!../lib/assets/images/dev/**'
+		],
+		{
+			eager: true,
+			query: {
+				enhanced: true
+			}
 		}
+	);
+
+	// The carousel displays at most 452 CSS pixels on desktop.
+	const projects = import.meta.glob('../lib/assets/images/dev/*.{png,webp}', {
+		eager: true,
+		query: { enhanced: true, w: '384;480;640;768;960', format: 'webp', quality: 85 }
 	});
 
-	const videos = import.meta.glob('#lib/assets/videos/**/*.{mp4,webm,mov}', {
+	const videos = import.meta.glob('../lib/assets/videos/**/*.{mp4,webm,mov}', {
 		eager: true,
 		import: 'default'
 	});
 
-	setContext('images', simplify(images, '/assets/images/'));
+	setContext('images', simplify({ ...images, ...projects }, '/assets/images/'));
 	setContext('svg', simplify(svgImages, '/assets/images/'));
 	setContext('videos', simplify(videos, '/assets/videos/'));
 </script>

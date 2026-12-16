@@ -1,13 +1,19 @@
 <script>
-	import { getContext } from 'svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import { getContext, onDestroy } from 'svelte';
 	import { fly, fade } from 'svelte/transition';
-
-	// let { greenVisible } = $props();
 
 	const images = getContext('images');
 	const svgImages = getContext('svg');
 
-	let scrollY = $state(0);
+	let nearTop = $state(false);
+	function observeTop(node) {
+		const observer = new IntersectionObserver(([entry]) => {
+			nearTop = entry.isIntersecting;
+		});
+		observer.observe(node);
+		return () => observer.disconnect();
+	}
 
 	const socials = {
 		github: 'https://github.com/sen-trie',
@@ -17,7 +23,8 @@
 
 	const discordUsername = '.sentrie';
 	let showCopied = $state(false);
-	let copyTimer = $state(null);
+	let copyTimer;
+	onDestroy(() => clearTimeout(copyTimer));
 
 	async function copyText(textCopy) {
 		try {
@@ -34,7 +41,7 @@
 	}
 </script>
 
-<svelte:window bind:scrollY />
+<div class="top-marker" aria-hidden="true" {@attach observeTop}></div>
 
 <div class="flexbox about-block content-block">
 	<div class="flexbox profile-blurb">
@@ -44,27 +51,19 @@
 	</div>
 	<div class="text-block flyIn" style:--delay="100ms">
 		<h2>About Me</h2>
-		<h3>
-			I'm a <strong>frontend web developer</strong> focused on building
-			<u>clean, functional interfaces</u>. I enjoy <u>learning through projects</u> and consistently
-			push myself to pick up development methods as I work.
-			<br /><br />
-			Alongside my dev work, I'm also a <strong>3D animator</strong>,
-			<u>specializing in character animation</u>. What started with a few tutorials turned into a
-			love for
-			<u>storytelling through movement</u>. It's a process that has taught me to be patient and to
-			focus on the tiny details that make a story feel alive and believable.
-			<br /><br />
-			I'm at my best when I can blend creativity with technical precision. Most of my work is about taking
-			a creative vision and building the systems needed to make it a reality.
-		</h3>
+		<p>
+			I'm a <strong>frontend web developer</strong> and <strong>3D character animator</strong>. I
+			enjoy building clean, intuitive interfaces and telling stories through movement. Some of my
+			favourite projects bring the two together, from interactive 3D cafés to tools that help
+			animators work together.
+		</p>
 	</div>
 	<div class="social-block">
-		<p><i>Based in Singapore 🇸🇬</i></p>
+		<p><i>Based in Singapore <span class="flag">🇸🇬</span></i></p>
 		<div class="flexbox social-links">
-			{#each Object.entries(socials) as social}
-				<a href={social[1]} target="_blank" aria-label="link" rel="noopener noreferrer">
-					<img class="social-link" src={svgImages[`${social[0]}.svg`]} alt="{social[0]} logo" />
+			{#each Object.entries(socials) as [name, url] (name)}
+				<a href={url} target="_blank" aria-label={name} rel="external noopener noreferrer">
+					<img class="social-link" src={svgImages[`${name}.svg`]} alt="{name} logo" />
 				</a>
 			{/each}
 			<button onclick={() => copyText(discordUsername)} aria-label="copy discord username">
@@ -80,8 +79,8 @@
 			<a
 				href="mailto:backupsentrie@gmail.com"
 				target="_blank"
-				aria-label="link"
-				rel="noopener noreferrer"
+				aria-label="Email Sentrie"
+				rel="external noopener noreferrer"
 			>
 				<img class="social-link" src={svgImages[`gmail.svg`]} alt="gmail logo" />
 			</a>
@@ -89,28 +88,29 @@
 		</div>
 	</div>
 
-	{#if scrollY < 100}
+	{#if nearTop}
 		<div transition:fade={{ duration: 300 }} class="scroll-container flexbox">
 			<h4 class="scroll-down">Scroll Down</h4>
-			<svg
-				fill="currentColor"
-				version="1.1"
-				id="Capa_1"
-				viewBox="0 0 30.727 30.727"
-				xml:space="preserve"
-			>
-				<g>
-					<path
-						d="M29.994,10.183L15.363,24.812L0.733,10.184c-0.977-0.978-0.977-2.561,0-3.536c0.977-0.977,2.559-0.976,3.536,0   l11.095,11.093L26.461,6.647c0.977-0.976,2.559-0.976,3.535,0C30.971,7.624,30.971,9.206,29.994,10.183z"
-					/>
-				</g>
-			</svg>
+			<ChevronDown aria-hidden="true" />
 		</div>
 	{/if}
 </div>
 
 <style lang="scss">
+	.top-marker {
+		position: absolute;
+		inset: 0 auto auto 0;
+		width: 1px;
+		height: 100px;
+		pointer-events: none;
+	}
+
+	.flag {
+		font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+	}
+
 	.profile-blurb {
+		margin-top: auto;
 		height: 80px;
 		max-height: 8dvh;
 		width: fit-content;
@@ -142,20 +142,18 @@
 		}
 	}
 
-	h2,
-	h1 {
+	h2 {
 		width: 100%;
 		text-align: left;
 	}
 
 	.text-block {
-		padding: 28px 28px;
+		width: min(100%, 720px);
+		padding: 28px;
 		margin-top: 40px;
 		background-color: #f7f7f7;
 		border-radius: var(--border-radius);
 		border: 2px solid rgba(0, 0, 0, 0.2);
-		max-height: 50dvh;
-		overflow-y: auto;
 
 		h2 {
 			margin-bottom: 12px;
@@ -164,13 +162,14 @@
 
 	.about-block {
 		flex-direction: column;
-		justify-content: center;
-		height: 100%;
+		min-height: 100dvh;
+		padding-block: 32px 116px;
+	}
 
-		h3 {
-			margin-top: 4px;
-			line-height: 36px;
-		}
+	.text-block p {
+		margin-top: 4px;
+		font-size: 18px;
+		line-height: 1.7;
 	}
 
 	.social-block {
@@ -178,7 +177,8 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr 1fr;
 		width: 100%;
-		margin: 64px 0 16px;
+		margin-top: auto;
+		padding-top: 40px;
 		gap: 8px;
 		align-items: center;
 
@@ -234,7 +234,7 @@
 
 	.copied-notification {
 		position: absolute;
-		top: -60px;
+		bottom: calc(100% - 32px);
 		left: 50%;
 		transform: translateX(-50%);
 		background-color: #333;
@@ -254,7 +254,7 @@
 		flex-direction: column;
 		color: rgba(0, 0, 0, 0.7);
 
-		svg {
+		:global(svg) {
 			width: 24px;
 			height: 24px;
 			animation-name: floating;
@@ -293,8 +293,14 @@
 		}
 	}
 
-	@media (max-width: 768px) {
+	@media (max-width: 768px), (max-height: 540px) {
+		.about-block {
+			justify-content: center;
+			padding-block: 24px 72px;
+		}
+
 		.profile-blurb {
+			margin-top: 0;
 			height: 60px;
 			max-width: 100dvw;
 			gap: 12px;
@@ -303,22 +309,20 @@
 		.text-block {
 			margin-top: 24px;
 			padding: 20px 16px;
-			max-height: 55dvh;
+			p {
+				line-height: 1.6;
+				font-size: 15px;
+			}
 		}
 
 		.social-block {
-			margin-top: 24px;
+			margin-top: 0;
+			padding-top: 24px;
+			max-width: 720px;
 			gap: 12px;
 
 			i {
 				font-size: 13px;
-			}
-		}
-
-		.about-block {
-			h3 {
-				line-height: unset;
-				font-size: 15px;
 			}
 		}
 
@@ -335,13 +339,29 @@
 			}
 		}
 
-		.scroll-container svg {
+		.copied-notification {
+			bottom: calc(100% - 16px);
+		}
+
+		.scroll-container :global(svg) {
 			width: 16px;
 			height: 16px;
 		}
 
 		.scroll-down {
 			display: none;
+		}
+	}
+	@media (max-width: 540px) {
+		.social-block {
+			grid-template-columns: auto auto;
+			justify-content: center;
+			gap: 8px;
+
+			> p {
+				grid-column: 1 / -1;
+				text-align: center;
+			}
 		}
 	}
 </style>

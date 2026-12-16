@@ -1,8 +1,10 @@
 <script>
-	import { getContext } from 'svelte';
-	import { goto } from '$app/navigation';
-	import { fly, fade } from 'svelte/transition';
-	import { onMount } from 'svelte';
+	import Film from '@lucide/svelte/icons/film';
+	import CodeXml from '@lucide/svelte/icons/code-xml';
+	import { getContext, onMount } from 'svelte';
+	import { pushState } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { fade } from 'svelte/transition';
 	import About from './SimpleVersion/About.svelte';
 	import Dev from './SimpleVersion/Dev.svelte';
 	import Art from './SimpleVersion/Art.svelte';
@@ -10,105 +12,90 @@
 	const images = getContext('images');
 
 	let greenVisible = $state(false);
+	let showIntro = $state(false);
+	let chooserVisited = $state(false);
 	let greenSection = $state(null);
-	let clicked = $state(false);
+	let visitedDev = $state(false);
+	let devPrepared = $state(false);
+	let visitedArt = $state(false);
 	let selectedSide = $state(null);
+	const clicked = $derived(selectedSide !== null);
 
 	onMount(() => {
+		handleHashChange();
+		if (clicked) return;
+
 		const observer = new IntersectionObserver(
-			(entries) => {
-				entries.forEach((entry) => {
-					if (entry.isIntersecting && !greenVisible) {
-						greenVisible = true;
-					}
-				});
+			([entry]) => {
+				if (entry.isIntersecting && !greenVisible) {
+					chooserVisited = true;
+					showIntro = true;
+					greenVisible = true;
+					observer.disconnect();
+				}
 			},
 			{ threshold: 0.25 }
 		);
+		observer.observe(greenSection);
 
-		if (greenSection) {
-			observer.observe(greenSection);
-		}
-
-		const hash = window.location.hash.slice(1);
-		if (hash === 'dev' || hash === 'art') {
-			handleClick(hash === 'dev' ? 'left' : 'right');
-		}
-
-		const handleHashChange = () => {
-			const newHash = window.location.hash.slice(1);
-			if (newHash === 'dev') {
-				handleClick('left');
-			} else if (newHash === 'art') {
-				handleClick('right');
-			}
-		};
-
-		window.addEventListener('hashchange', handleHashChange);
-
-		return () => {
-			observer.disconnect();
-			window.removeEventListener('hashchange', handleHashChange);
-		};
+		return () => observer.disconnect();
 	});
 
+	// Prepare project text off the input path. Slides stay unloaded until Dev opens.
+	$effect(() => {
+		if (!greenVisible || visitedDev || !window.requestIdleCallback) return;
+		const idle = window.requestIdleCallback(() => (devPrepared = true));
+		return () => window.cancelIdleCallback(idle);
+	});
+
+	function handleHashChange() {
+		const hash = window.location.hash;
+		if (hash === '#dev' || hash === '#art') {
+			// Direct links can render the selected section before scrolling to it.
+			greenVisible = true;
+			handleClick(hash === '#dev' ? 'left' : 'right');
+		} else if (!hash && clicked) {
+			// Back to the chooser: restore both covers without replaying the intro.
+			chooserVisited = true;
+			showIntro = false;
+			selectedSide = null;
+			greenSection.scrollIntoView({ behavior: 'instant' });
+		}
+	}
+
 	function handleClick(side) {
-		clicked = true;
+		if (side === 'left') visitedDev = true;
+		else visitedArt = true;
 		selectedSide = side;
 
 		const hash = side === 'left' ? '#dev' : '#art';
 		if (window.location.hash !== hash) {
-			goto(hash, { shallow: true, replace: true });
+			pushState(resolve(`/${window.location.search}${hash}`), {});
 		}
 
-		// After state update, restore scroll to top of greenSection without user seeing movement
-		requestAnimationFrame(() => {
-			const top = greenSection.getBoundingClientRect().top + window.scrollY;
-			window.scrollTo({ top, behavior: 'instant' });
-		});
+		// The section already spans the viewport. Scroll before new slides force layout.
+		greenSection.scrollIntoView({ behavior: 'instant' });
 	}
 </script>
+
+<svelte:window onhashchange={handleHashChange} />
 
 {#snippet switchSideButton()}
 	<button
 		class="switch-side-button flexbox"
+		disabled={!clicked}
+		aria-label={selectedSide === 'right' ? 'Switch to Dev' : 'Switch to Art'}
 		class:show-side={clicked}
 		class:flipped={selectedSide === 'right'}
 		onclick={() => handleClick(selectedSide === 'left' ? 'right' : 'left')}
 	>
 		<div class="button-inner">
 			<div class="button-front flexbox" data-side={selectedSide}>
-				<svg
-					xmlns="http://www.w3.org/2000/svg"
-					fill="none"
-					viewBox="0 0 24 24"
-					stroke-width="2"
-					stroke="currentColor"
-					class="size-6"
-				>
-					<path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5"
-					/>
-				</svg>
+				<CodeXml aria-hidden="true" />
 				<p>Dev</p>
 			</div>
 			<div class="button-back flexbox" data-side={selectedSide}>
-				<svg
-					xmlns="http://www.w3.org/2000/svg"
-					fill="none"
-					viewBox="0 0 24 24"
-					stroke-width="2"
-					stroke="currentColor"
-					class="size-6"
-				>
-					<path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 0 1-1.125-1.125M3.375 19.5h1.5C5.496 19.5 6 18.996 6 18.375m-3.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-1.5A1.125 1.125 0 0 1 18 18.375M20.625 4.5H3.375m17.25 0c.621 0 1.125.504 1.125 1.125M20.625 4.5h-1.5C18.504 4.5 18 5.004 18 5.625m3.75 0v1.5c0 .621-.504 1.125-1.125 1.125M3.375 4.5c-.621 0-1.125.504-1.125 1.125M3.375 4.5h1.5C5.496 4.5 6 5.004 6 5.625m-3.75 0v1.5c0 .621.504 1.125 1.125 1.125m0 0h1.5m-1.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m1.5-3.75C5.496 8.25 6 7.746 6 7.125v-1.5M4.875 8.25C5.496 8.25 6 8.754 6 9.375v1.5m0-5.25v5.25m0-5.25C6 5.004 6.504 4.5 7.125 4.5h9.75c.621 0 1.125.504 1.125 1.125m1.125 2.625h1.5m-1.5 0A1.125 1.125 0 0 1 18 7.125v-1.5m1.125 2.625c-.621 0-1.125.504-1.125 1.125v1.5m2.625-2.625c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125M18 5.625v5.25M7.125 12h9.75m-9.75 0A1.125 1.125 0 0 1 6 10.875M7.125 12C6.504 12 6 12.504 6 13.125m0-2.25C6 11.496 5.496 12 4.875 12M18 10.875c0 .621-.504 1.125-1.125 1.125M18 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m-12 5.25v-5.25m0 5.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125m-12 0v-1.5c0-.621-.504-1.125-1.125-1.125M18 18.375v-5.25m0 5.25v-1.5c0-.621.504-1.125 1.125-1.125M18 13.125v1.5c0 .621.504 1.125 1.125 1.125M18 13.125c0-.621.504-1.125 1.125-1.125M6 13.125v1.5c0 .621-.504 1.125-1.125 1.125M6 13.125C6 12.504 5.496 12 4.875 12m-1.5 0h1.5m-1.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M19.125 12h1.5m0 0c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h1.5m14.25 0h1.5"
-					/>
-				</svg>
+				<Film aria-hidden="true" />
 				<p>Art</p>
 			</div>
 		</div>
@@ -119,28 +106,38 @@
 	<section class="about notebook-div">
 		<About />
 	</section>
-	{@render switchSideButton()}
+	{#if greenVisible}{@render switchSideButton()}{/if}
 	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<section
 		class="main notebook-div flexbox"
-		class:clicked
 		style:background-color={selectedSide ? '#054830' : '#f5f0e8'}
 		bind:this={greenSection}
 	>
-		{#if greenVisible}
+		{#if !greenVisible}
+			<!-- URL fragments are available to the browser before hydration. -->
+			<header id="art" class="entry">
+				<div class="content-block"><h1 class="content-title">Featured Work</h1></div>
+			</header>
+			<header id="dev" class="entry">
+				<div class="content-block"><h1 class="content-title">Projects</h1></div>
+			</header>
+		{:else}
 			<div
 				class="main-dev notebook-div"
 				class:expanded={selectedSide === 'left'}
 				class:collapsed={selectedSide === 'right'}
-				in:fly|global={{ x: -window.innerWidth, duration: 600 }}
+				inert={selectedSide === 'right'}
+				class:intro={showIntro}
 				onclick={() => (selectedSide === null ? handleClick('left') : void 0)}
 				role="button"
 				tabindex="0"
 			>
-				{#if !clicked}
+				{#if chooserVisited}
 					<div
 						class="cover-all notebook-div flexbox"
-						transition:fade={{ delay: 200, duration: 300 }}
+						inert={clicked}
+						class:dismissed={clicked}
+						in:fade={{ delay: 200, duration: 300 }}
 					>
 						<div class="cover-wrapper flexbox">
 							<p>Explore Dev Work</p>
@@ -148,10 +145,10 @@
 						</div>
 					</div>
 				{/if}
-				<div class="content-block">
-					<Dev />
+				<div class="content-block" inert={!clicked}>
+					{#if visitedDev || devPrepared}<Dev loadSlides={visitedDev} />{/if}
 				</div>
-				<div class="content-footer">
+				<div class="content-footer" inert={!clicked}>
 					<button class="click-button" onclick={() => handleClick('right')}>
 						Switch to art side
 					</button>
@@ -161,15 +158,18 @@
 				class="main-art notebook-div"
 				class:expanded={selectedSide === 'right'}
 				class:collapsed={selectedSide === 'left'}
-				in:fly|global={{ x: window.innerWidth, duration: 600 }}
+				inert={selectedSide === 'left'}
+				class:intro={showIntro}
 				onclick={() => (selectedSide === null ? handleClick('right') : void 0)}
 				role="button"
 				tabindex="0"
 			>
-				{#if !clicked}
+				{#if chooserVisited}
 					<div
 						class="cover-all notebook-div flexbox"
-						transition:fade={{ delay: 200, duration: 300 }}
+						inert={clicked}
+						class:dismissed={clicked}
+						in:fade={{ delay: 200, duration: 300 }}
 					>
 						<div class="cover-wrapper flexbox">
 							<p>Explore Art Work</p>
@@ -177,10 +177,10 @@
 						</div>
 					</div>
 				{/if}
-				<div class="content-block">
-					<Art />
+				<div class="content-block" inert={!clicked}>
+					{#if visitedArt}<Art artOpen={selectedSide === 'right'} />{/if}
 				</div>
-				<div class="content-footer">
+				<div class="content-footer" inert={!clicked}>
 					<button class="click-button" onclick={() => handleClick('left')}>
 						Switch to dev side
 					</button>
@@ -193,7 +193,6 @@
 <style lang="scss">
 	.about {
 		position: relative;
-		padding-bottom: 48px;
 
 		&::after {
 			content: '';
@@ -211,28 +210,18 @@
 
 	section {
 		background-color: #f5f0e8;
-		background-image: linear-gradient(
-			to bottom,
-			transparent 31px,
-			#d4d4d4 31px,
-			#d4d4d4 32px,
-			transparent 32px
-		);
 		color: #000;
-
-		&.about {
-			height: 100dvh;
-		}
 
 		&.main {
 			min-height: 100dvh;
 			overflow-anchor: none;
-			transition: height 0.6s ease;
 		}
 	}
 
 	.switch-side-button {
 		--button-size: 48px;
+		/* The flip already gives tap feedback. Avoid a second fading overlay. */
+		-webkit-tap-highlight-color: transparent;
 		position: sticky;
 		z-index: 10;
 		width: fit-content;
@@ -240,7 +229,7 @@
 		top: 0px;
 		transform: translateY(28px);
 		margin-left: auto;
-		margin-right: 56px;
+		margin-right: 32px;
 		margin-bottom: calc(-1 * var(--button-size));
 		opacity: 0;
 		transition: opacity 1s ease;
@@ -250,9 +239,18 @@
 		border: none;
 		overflow: visible;
 
-		svg {
+		:global(svg) {
 			width: 24px;
 			aspect-ratio: 1;
+		}
+
+		&:disabled {
+			visibility: hidden;
+			transition: none;
+
+			.button-inner {
+				transition: none;
+			}
 		}
 
 		&.show-side {
@@ -260,8 +258,7 @@
 		}
 
 		.button-inner {
-			position: relative;
-			right: 88px;
+			display: grid;
 			height: 100%;
 			transition: transform 0.6s;
 			transform-style: preserve-3d;
@@ -273,7 +270,7 @@
 
 		.button-front,
 		.button-back {
-			position: absolute;
+			grid-area: 1 / 1;
 			height: 100%;
 			backface-visibility: hidden;
 			display: flex;
@@ -286,9 +283,6 @@
 			font-weight: 700;
 			font-size: 16px;
 			color: white;
-			transition:
-				background-color 0.3s ease,
-				color 0.3s ease;
 
 			&[data-side='left'] {
 				&:hover {
@@ -310,10 +304,38 @@
 		}
 	}
 
+	@keyframes enter-panel {
+		from {
+			opacity: 0;
+			transform: translateX(var(--from));
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.intro {
+			animation: enter-panel 600ms cubic-bezier(0.215, 0.61, 0.355, 1);
+		}
+	}
+
 	.main {
 		position: relative;
 		color: white;
-		overflow: hidden;
+		overflow: clip;
+
+		.entry {
+			display: none;
+			width: 100%;
+			height: 100dvh;
+			background-color: #054830;
+
+			&:target {
+				display: block;
+			}
+
+			&#dev {
+				background-color: #4e2d4a;
+			}
+		}
 
 		> div {
 			position: absolute;
@@ -323,9 +345,12 @@
 			overflow: visible;
 			cursor: pointer;
 			transition:
-				height 0.6s ease,
 				clip-path 0.6s ease,
 				background-color 0.6s ease;
+
+			&:not(.expanded, .collapsed) {
+				transition: none;
+			}
 
 			&.expanded {
 				position: relative;
@@ -347,20 +372,20 @@
 			justify-content: center;
 			align-items: flex-start;
 
-			background-image: linear-gradient(
-				to bottom,
-				transparent 31px,
-				#d4d4d4 31px,
-				#d4d4d4 32px,
-				transparent 32px
-			);
 			inset: 0;
+
+			&.dismissed {
+				opacity: 0;
+				visibility: hidden;
+				transition:
+					opacity 300ms linear 200ms,
+					visibility 0s 500ms;
+			}
 
 			.cover-wrapper {
 				width: 50dvw;
 				flex-direction: column;
 				transition: transform 0.3s ease;
-				filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.2));
 			}
 
 			&:hover > .cover-wrapper {
@@ -387,16 +412,11 @@
 
 		.main-dev {
 			background-color: hsla(307, 27%, 24%, 1);
+			--from: -100%;
 			left: 0;
 			clip-path: inset(0 50% 0 0);
 
-			background-image: linear-gradient(
-				to bottom,
-				transparent 31px,
-				#5e3458 31px,
-				#5e3458 32px,
-				transparent 32px
-			);
+			--rule-color: #5e3458;
 
 			&.expanded {
 				background-color: #4e2d4a;
@@ -410,23 +430,13 @@
 			}
 		}
 
-		.notebook-div {
-			will-change: clip-path;
-			transform: translateZ(0);
-		}
-
 		.main-art {
 			background-color: #054830;
+			--from: 100%;
 			right: 0;
 			clip-path: inset(0 0 0 50%);
 
-			background-image: linear-gradient(
-				to bottom,
-				transparent 31px,
-				rgba(9, 92, 63, 0.7) 31px,
-				rgba(9, 92, 63, 0.7) 32px,
-				transparent 32px
-			);
+			--rule-color: rgba(9, 92, 63, 0.7);
 
 			&.expanded {
 				background-color: hsl(159, 87%, 15%);
@@ -505,8 +515,9 @@
 			height: 40px;
 			margin-bottom: -40px;
 
-			svg {
+			:global(svg) {
 				width: 20px;
+				height: 20px;
 			}
 
 			.button-front,
@@ -515,9 +526,7 @@
 				padding: 0 20px;
 			}
 
-			.button-inner {
-				bottom: 12px;
-			}
+			transform: translateY(16px);
 		}
 	}
 </style>
