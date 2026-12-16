@@ -1,6 +1,4 @@
 <script>
-	import { getContext } from 'svelte';
-	import CirclePlay from '@lucide/svelte/icons/circle-play';
 	import ProjectDescription from './ProjectDescription.svelte';
 	import ViewerNav from './ViewerNav.svelte';
 	import CloseButton from './CloseButton.svelte';
@@ -10,18 +8,9 @@
 	);
 	const embedUrl = $derived.by(() => {
 		const url = new URL(content.url.replace('www.youtube.com', 'www.youtube-nocookie.com'));
-		url.searchParams.set('autoplay', '1');
 		url.searchParams.set('playsinline', '1');
 		return url.href;
 	});
-	const thumbnails = getContext('artThumbs');
-	// A new project resets the preview and detaches any playing embed.
-	let preview = $derived(content.img);
-	let loading = $state(false);
-	function play() {
-		loading = true;
-		preview = null;
-	}
 </script>
 
 <CloseButton onclick={closeDialog} />
@@ -29,35 +18,28 @@
 <div class="dialog-wrapper flexbox">
 	<div class="dialog-content">
 		<div class="video-container">
-			{#if preview}
-				<button class="play" aria-label={`Play ${content.title}`} onclick={play}>
-					<enhanced:img src={thumbnails[preview]} sizes={content.sizes} alt="" />
-					<CirclePlay size={64} strokeWidth={1.5} aria-hidden="true" />
-				</button>
-			{:else}
-				{#if loading}
-					<div class="iframe-loader" role="status">Loading…</div>
-				{/if}
+			{#key embedUrl}
 				<iframe
 					src={embedUrl}
 					title={content.title}
 					allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
 					referrerpolicy="strict-origin-when-cross-origin"
 					allowfullscreen
-					onload={() => (loading = false)}
 				></iframe>
-			{/if}
+			{/key}
 		</div>
 
-		<div class="video-info">
-			<h2>{content.title}</h2>
-			<h4><i>{content.date}</i></h4>
-			<a target="_blank" rel="external noopener noreferrer" href={watchUrl}>
-				<u>{watchUrl.replace('https://', '')}</u>
-			</a>
-			<br />
-			<h3><ProjectDescription text={content.desc} /></h3>
-		</div>
+		{#key content.img}
+			<div class="video-info">
+				<h2>{content.title}</h2>
+				<h4><i>{content.date}</i></h4>
+				<a target="_blank" rel="external noopener noreferrer" href={watchUrl}>
+					<u>{watchUrl.replace('https://', '')}</u>
+				</a>
+				<br />
+				<h3><ProjectDescription text={content.desc} /></h3>
+			</div>
+		{/key}
 	</div>
 </div>
 
@@ -66,10 +48,11 @@
 <style lang="scss">
 	.dialog-wrapper {
 		pointer-events: none;
-		flex-grow: 1;
+		flex: 1;
+		width: 100%;
+		container-type: size;
 		overflow: hidden;
-		padding: 32px 16px;
-		max-height: max(1000px, calc(100dvh - 24rem));
+		padding: 20px 16px;
 	}
 
 	.dialog-content {
@@ -77,8 +60,8 @@
 		position: relative;
 		display: flex;
 		margin: 0 auto;
-		width: min(100%, 1200px);
-		min-height: 50dvh;
+		width: min(100%, 1080px);
+		height: min(70dvh, 517px);
 		max-height: 100%;
 		justify-content: space-between;
 		background-color: color-mix(in oklab, #054830 20%, hsl(0, 0%, 5%) 100%);
@@ -88,12 +71,9 @@
 		.video-container {
 			position: relative;
 			width: 60%;
-			height: auto;
+			flex: none;
 			overflow: hidden;
 
-			background: black;
-
-			.play,
 			iframe {
 				position: absolute;
 				inset: 0;
@@ -101,45 +81,10 @@
 				height: 100%;
 				border: none;
 			}
-
-			.play {
-				display: grid;
-				place-items: center;
-				color: white;
-
-				img {
-					position: absolute;
-					inset: 0;
-					width: 100%;
-					height: 100%;
-					object-fit: contain;
-				}
-
-				:global(svg) {
-					position: relative;
-					background-color: rgb(0 0 0 / 55%);
-					border-radius: 50%;
-				}
-
-				&:hover,
-				&:focus-visible {
-					color: #eed695;
-				}
-			}
-
-			.iframe-loader {
-				position: absolute;
-				inset: 0;
-				display: flex;
-				align-items: center;
-				justify-content: center;
-				color: #fff;
-				background: rgba(0, 0, 0, 0.7);
-				z-index: 1;
-			}
 		}
 
 		.video-info {
+			contain: size;
 			color: white;
 			width: 40%;
 			text-align: left;
@@ -148,10 +93,18 @@
 			overflow-y: auto;
 			overflow-wrap: anywhere;
 			overscroll-behavior: contain;
-			scrollbar-width: none;
+			scrollbar-gutter: stable;
 
 			&::-webkit-scrollbar {
-				display: none;
+				width: 15px;
+			}
+			&::-webkit-scrollbar-track {
+				background: #fafafa;
+			}
+			&::-webkit-scrollbar-thumb {
+				background: #c1c1c1;
+				border: 3px solid #fafafa;
+				border-radius: var(--border-radius);
 			}
 			-webkit-overflow-scrolling: touch;
 
@@ -177,11 +130,31 @@
 		}
 	}
 
-	@media (max-width: 768px) {
+	@media (min-width: 769px) and (min-height: 541px) {
+		.dialog-content {
+			border-radius: 0;
+
+			.video-info {
+				font-size: 0.9rem;
+				padding: 18px 25px;
+
+				h4 {
+					margin: 5px 0 14px;
+					padding-bottom: 11px;
+				}
+			}
+		}
+	}
+
+	@media (max-width: 768px) and (orientation: portrait) {
+		.dialog-wrapper {
+			padding-block: 32px;
+		}
+
 		.dialog-content {
 			flex-direction: column;
+			height: auto;
 			width: 100%;
-			max-height: calc(100dvh - 0px);
 			justify-content: flex-start;
 
 			.video-container,
@@ -189,16 +162,34 @@
 				width: 100%;
 			}
 
-			.video-container,
-			iframe {
-				min-height: 30dvh;
+			.video-container {
+				aspect-ratio: 16 / 9;
 			}
 
 			.video-info {
-				height: fit-content;
+				contain: none;
 				max-height: 50dvh;
 				padding: 16px 20px;
 			}
+		}
+	}
+
+	@media (orientation: landscape) and (max-height: 540px) {
+		.dialog-wrapper {
+			padding: 0;
+		}
+
+		.dialog-content {
+			width: min(100%, calc(100cqh * 16 / 9 / 0.6));
+			height: auto;
+		}
+
+		.dialog-content .video-container {
+			aspect-ratio: 16 / 9;
+		}
+
+		.dialog-content .video-info {
+			padding: 12px 16px;
 		}
 	}
 </style>

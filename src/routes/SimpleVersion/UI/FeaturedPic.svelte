@@ -1,5 +1,5 @@
 <script>
-	import CirclePlay from '@lucide/svelte/icons/circle-play';
+	import Clapperboard from '@lucide/svelte/icons/clapperboard';
 	let { img, sizes, priority, title, onclick } = $props();
 </script>
 
@@ -13,7 +13,7 @@
 		decoding="async"
 	/>
 	<span>
-		<CirclePlay strokeWidth={1.4} size={20} aria-hidden="true" />
+		<Clapperboard strokeWidth={1.4} size={20} aria-hidden="true" />
 		{title}
 	</span>
 </button>

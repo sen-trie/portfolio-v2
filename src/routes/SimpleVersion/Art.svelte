@@ -89,6 +89,23 @@
 		}
 	}
 
+	@media (min-width: 769px) and (min-height: 541px) {
+		dialog {
+			padding-block: 5dvh;
+			gap: 9px;
+		}
+
+		dialog :global(.dialog-next) {
+			gap: 58px;
+		}
+
+		dialog :global(.dialog-next button) {
+			font-size: 0.9rem;
+			line-height: 19px;
+			padding: 11px 36px;
+		}
+	}
+
 	@media (max-width: 768px) {
 		.featured {
 			gap: 10px;
@@ -97,6 +114,13 @@
 		dialog {
 			gap: 24px;
 			padding: 48px 0 20px;
+		}
+	}
+
+	@media (orientation: landscape) and (max-height: 540px) {
+		dialog {
+			padding: 12px 48px;
+			gap: 12px;
 		}
 	}
 </style>
