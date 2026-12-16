@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 import svelteOptions from './svelte-options.js';
 
 export default defineConfig({
+	ssr: { noExternal: ['@lucide/svelte'] },
 	plugins: [
 		sveltekit({
 			...svelteOptions,
