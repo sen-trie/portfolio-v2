@@ -11,6 +11,7 @@
 		url.searchParams.set('playsinline', '1');
 		return url.href;
 	});
+	let loadingUrl = $derived(embedUrl);
 </script>
 
 <CloseButton onclick={closeDialog} />
@@ -19,8 +20,12 @@
 	<div class="dialog-content">
 		<div class="video-container">
 			{#key embedUrl}
+				{#if loadingUrl}
+					<div class="iframe-loader" role="status">Loading…</div>
+				{/if}
 				<iframe
 					src={embedUrl}
+					onload={() => (loadingUrl = null)}
 					title={content.title}
 					allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
 					referrerpolicy="strict-origin-when-cross-origin"
@@ -73,6 +78,17 @@
 			width: 60%;
 			flex: none;
 			overflow: hidden;
+
+			.iframe-loader {
+				position: absolute;
+				inset: 0;
+				display: grid;
+				place-items: center;
+				color: #fff;
+				background: rgba(0, 0, 0, 0.7);
+				z-index: 1;
+				pointer-events: none;
+			}
 
 			iframe {
 				position: absolute;
