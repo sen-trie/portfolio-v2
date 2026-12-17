@@ -45,7 +45,7 @@
 
 <div class="flexbox about-block content-block">
 	<div class="flexbox profile-blurb">
-		<enhanced:img src={images['light_dev.jpg'].default} alt="dev profile" />
+		<enhanced:img src={images['light_dev.jpg'].default} alt="dev profile" fetchpriority="high" />
 		<h2>@sentrie</h2>
 		<enhanced:img src={images['light_art.jpg'].default} alt="art profile" />
 	</div>

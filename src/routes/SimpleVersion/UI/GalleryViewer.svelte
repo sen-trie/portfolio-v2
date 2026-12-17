@@ -1,8 +1,3 @@
-<script module>
-	// The browser only pays the initial native controls setup once per page.
-	let controlsInitialized = false;
-</script>
-
 <script>
 	import { showViewer, viewerEvents } from './showViewer.js';
 	import { getContext, untrack } from 'svelte';
@@ -37,7 +32,7 @@
 		}
 		if (img.isConnected && view === selected) loadedView = selected;
 	}
-	// Only warm adjacent stills after navigation settles. Avoid fetching entire neighboring movies.
+	// Only warm adjacent stills after navigation settles.
 	let settled = $state.raw(untrack(() => item));
 	let warm = $state.raw([]);
 	// The preview switches immediately. Keep the full still off the network
@@ -72,21 +67,22 @@
 		}, 120);
 		return () => clearTimeout(timer);
 	});
-	// Prepare native controls without a media source when a movie is one step away.
-	let preparedFor = $state.raw(null);
-	$effect(() => {
-		if (open && item.video && !item.loop) controlsInitialized = true;
-		if (controlsInitialized || clip || !fullReady || !window.requestIdleCallback) return;
-		if (!neighbors.some((next) => next.video && !next.loop)) return;
-		const current = item;
-		const idle = window.requestIdleCallback(() => {
-			controlsInitialized = true;
-			preparedFor = current;
-		});
-		return () => {
-			window.cancelIdleCallback(idle);
-			preparedFor = null;
-		};
+	// Keep the same video element and its buffered data when Next promotes it.
+	const players = $derived.by(() => {
+		const list = clip ? [item] : [];
+		const next = neighbors[1];
+		// Leave the connection to the selected clip until it has enough data to play.
+		// A still has no media buffer, so prepare its neighbor immediately.
+		if (
+			open &&
+			(videoBuffered || !motion) &&
+			!navigator.connection?.saveData &&
+			next &&
+			next !== item &&
+			(next.video || next.motion)
+		)
+			list.push(next);
+		return list;
 	});
 	// Detached pictures can keep downloading. Clear their responsive sources together
 	// so the browser does not fall back to fetching the largest candidate on close.
@@ -119,7 +115,11 @@
 				{#if item.poster}
 					<!-- Keep the cached first frame underneath both versions during handoff. -->
 					{#key item.poster}
-						<img src={item.poster} alt="" />
+						<enhanced:img
+							src={item.poster}
+							sizes={item.motion || item.loop ? previewSize : '320px'}
+							alt=""
+						/>
 					{/key}
 				{:else if item.video}
 					{#key item.image}
@@ -159,20 +159,21 @@
 						</picture>
 					{/if}
 				{/if}
-				{#if clip || preparedFor === item}
+				{#each players as player (player.image)}
+					{@const name = player.video ?? player.motion}
 					<GalleryVideo
-						mobileAv1={clip && videos[`mobile/${clip}.webm`]}
-						mobile={clip && videos[`mobile/${clip}.mp4`]}
-						webm={clip && videos[`${clip}.webm`]}
-						mp4={clip && videos[`${clip}.mp4`]}
-						loop={Boolean(item.motion || item.loop)}
-						poster={item.motion || item.loop ? item.poster : undefined}
-						active={open && motion}
-						preparing={!open}
-						label={item.alt}
-						onBuffered={() => (videoBuffered = true)}
+						mobileAv1={videos[`mobile/${name}.webm`]}
+						mobile={videos[`mobile/${name}.mp4`]}
+						webm={videos[`${name}.webm`]}
+						mp4={videos[`${name}.mp4`]}
+						loop={Boolean(player.motion || player.loop)}
+						active={open && player === item && motion}
+						label={player.alt}
+						onBuffered={() => {
+							if (player === item) videoBuffered = true;
+						}}
 					/>
-				{/if}
+				{/each}
 			</div>
 		</div>
 		{#if item.motion}

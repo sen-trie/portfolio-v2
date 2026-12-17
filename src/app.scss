@@ -23,7 +23,7 @@
 	@font-face {
 		font-family: 'Nunito';
 		src: url('/fonts/#{$name}-latin.woff2') format('woff2');
-		font-weight: 200 1000;
+		font-weight: 400 700;
 		font-style: $style;
 		font-display: swap;
 		unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF;

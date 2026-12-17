@@ -11,7 +11,7 @@
 		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 		<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
 		<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-		<link rel="manifest" href="/site.webmanifest" />
+		<link rel="manifest" crossorigin="use-credentials" href="/site.webmanifest" />
 		<link
 			rel="preload"
 			href="/fonts/Nunito-VariableFont_wght-latin.woff2"
@@ -21,6 +21,12 @@
 		/>
 		<title>Sentrie's Portfolio</title>
 		%sveltekit.head%
+		<script>
+			// Fragments never reach the server. Start only the requested section's cover.
+			for (const link of document.querySelectorAll('link[data-section]')) {
+				if (location.hash === '#' + link.dataset.section) link.media = 'all';
+			}
+		</script>
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		<div style="display: contents" role="main">%sveltekit.body%</div>

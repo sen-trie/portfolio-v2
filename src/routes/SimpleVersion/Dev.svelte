@@ -39,7 +39,7 @@
 			<div class="block-top">
 				<div class="flexbox block-title">
 					<h2 class="block-name">{project.name}</h2>
-					<h4 class="block-date"><i>{project.year}</i></h4>
+					<p class="block-date"><i>{project.year}</i></p>
 				</div>
 				<div class="block-ingredients">
 					{#each project.tech as tech (tech)}
@@ -54,7 +54,7 @@
 					{/each}
 				</div>
 			</div>
-			<h3 class="block-desc"><ProjectDescription text={project.desc} /></h3>
+			<p class="block-desc"><ProjectDescription text={project.desc} /></p>
 		</div>
 		<div class="block-pic flexbox">
 			<DevCarousel {project} {loadSlides} eager={index < 2} />
@@ -80,6 +80,7 @@
 
 		.block-desc {
 			padding-top: 16px;
+			font-size: 1.17em;
 			font-weight: 400;
 			font-size: 18px;
 		}
@@ -120,7 +121,8 @@
 			justify-content: space-between;
 
 			.block-date {
-				color: rgba(255, 255, 255, 0.5);
+				font-weight: 700;
+				color: rgba(255, 255, 255, 0.65);
 			}
 		}
 

@@ -1,3 +1,11 @@
+<script module>
+	export const slideSizes = '(max-width: 768px) calc(100vw - 60px), min(452px, 48vw - 40px)';
+
+	export function slideImage(images, name) {
+		return (images[`dev/${name}.webp`] ?? images[`dev/${name}.png`]).default;
+	}
+</script>
+
 <script>
 	import { getContext } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -37,10 +45,6 @@
 		);
 		observer.observe(container);
 		return () => observer.disconnect();
-	}
-
-	function source(name) {
-		return (images[`dev/${name}.webp`] ?? images[`dev/${name}.png`]).default;
 	}
 
 	// Position neighbors on either side without cloned slides or resize measurements.
@@ -131,10 +135,10 @@
 					>
 						{#if index === requested || index === current || (warmSlides && (index === 1 || ready.has(1)))}
 							<enhanced:img
-								sizes="(max-width: 768px) calc(100vw - 60px), min(452px, 48vw - 40px)"
+								sizes={slideSizes}
 								onload={(event) => loaded(index, event.currentTarget)}
 								onerror={warm}
-								src={source(name)}
+								src={slideImage(images, name)}
 								decoding="async"
 								fetchpriority={index === requested ? 'high' : 'low'}
 								alt={Array.isArray(project.imageAlt) ? project.imageAlt[index] : project.imageAlt}

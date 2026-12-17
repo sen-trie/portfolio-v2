@@ -49,7 +49,7 @@
 		{
 			eager: true,
 			import: 'default',
-			query: { enhanced: true, w: '256;384;512;640', format: 'webp', quality: 85 }
+			query: { enhanced: true, w: '224;320;384;512;640', format: 'webp', quality: 78 }
 		}
 	);
 	const viewThumbs = import.meta.glob('../lib/assets/images/art/*/*.webp', {
@@ -60,7 +60,7 @@
 	const featuredThumbs = import.meta.glob('../lib/assets/images/art/tb*.{jpg,jpeg,png,webp}', {
 		eager: true,
 		import: 'default',
-		query: { enhanced: true, w: '384;512;640;768;960', format: 'webp', quality: 85 }
+		query: { enhanced: true, w: '320;384;512;640;768;960', format: 'webp', quality: 79 }
 	});
 
 	const videos = import.meta.glob('../lib/assets/videos/**/*.{mp4,webm,mov}', {

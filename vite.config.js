@@ -9,6 +9,7 @@ export default defineConfig({
 	plugins: [
 		sveltekit({
 			...svelteOptions,
+			inlineStyleThreshold: 32 * 1024,
 			adapter: adapter({ runtime: 'nodejs22.x' })
 		}),
 		enhancedImages()

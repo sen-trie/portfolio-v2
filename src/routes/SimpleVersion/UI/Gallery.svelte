@@ -12,7 +12,8 @@
 	const thumbnails = getContext('artThumbs');
 	const posters = import.meta.glob('#lib/assets/videos/posters/*.webp', {
 		eager: true,
-		import: 'default'
+		import: 'default',
+		query: { enhanced: true, w: '224;320;384;512', format: 'webp', quality: 78 }
 	});
 	const tiles = gallery.map((item) => {
 		const { w, h } = thumbnails[item.image].img;
@@ -93,22 +94,19 @@
 	let active = $state('All');
 	let expanded = $state(false);
 	let selectedIndex = $state(null);
-	// Reuse the same player on click. Ignore brief passes over tiles and touch scrolling.
+	// Start buffering on mouse hover or keyboard focus, never on touch scrolling.
 	let candidate = $state.raw(null);
-	let prepared = $state.raw(null);
 	function prepare(item) {
-		if ((item.video || item.motion) && !navigator.connection?.saveData) candidate = item;
+		if (selectedIndex === null && (item.video || item.motion) && !navigator.connection?.saveData)
+			candidate = item;
 	}
-	$effect(() => {
-		const item = candidate;
-		if (!item || !artOpen || selectedIndex !== null || !layout[item.image]) return;
-		const timer = setTimeout(() => (prepared = item), 150);
-		return () => {
-			clearTimeout(timer);
-			prepared = null;
-		};
-	});
-	const viewerItem = $derived(selectedIndex === null ? prepared : filtered[selectedIndex]);
+	const viewerItem = $derived(
+		selectedIndex !== null
+			? filtered[selectedIndex]
+			: artOpen && candidate && layout[candidate.image]
+				? candidate
+				: null
+	);
 	// Scrolling a tile into view can fire the observer during the opening
 	// click. Let the viewer take priority over building the hidden grid.
 	let gridPrepared = $state(false);
@@ -243,13 +241,15 @@
 				src={item.motion || item.loop ? item.poster : thumbnails[item.image]}
 				sizes={gridSize(item.image, position)}
 				alt={item.alt}
-				loading={artOpen ? 'eager' : 'lazy'}
-				fetchpriority={position ? 'auto' : 'low'}
+				loading={artOpen && position ? 'eager' : 'lazy'}
+				fetchpriority={position && galleryInReach ? 'auto' : 'low'}
 				decoding="async"
 			/>
 			{#if position && item.video && !item.loop && item.poster}
 				<!-- The movie opens on its first frame, independently of the grid cover. -->
-				<span hidden><img src={item.poster} alt="" fetchpriority="low" /></span>
+				<span hidden>
+					<enhanced:img src={item.poster} sizes="320px" alt="" fetchpriority="low" />
+				</span>
 			{/if}
 			{#if item.views || item.motion || item.video}
 				{@const Icon = item.views
@@ -275,7 +275,7 @@
 	<GalleryViewer
 		open={selectedIndex !== null}
 		item={viewerItem}
-		previewSize={previewSize(layout[viewerItem.image])}
+		previewSize={gridSize(viewerItem.image, layout[viewerItem.image])}
 		neighbors={selectedIndex === null ? [] : [filtered[offset(-1)], filtered[offset(1)]]}
 		{step}
 		onClose={closeViewer}
@@ -292,6 +292,7 @@
 	.filters button {
 		-webkit-tap-highlight-color: transparent;
 		min-height: 44px;
+		min-width: 24px;
 		font-size: clamp(14px, 3.6vw, 18px);
 		font-weight: 700;
 		border-bottom: 3px solid transparent;

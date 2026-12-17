@@ -7,9 +7,15 @@
 	import { fade } from 'svelte/transition';
 	import About from './SimpleVersion/About.svelte';
 	import Dev from './SimpleVersion/Dev.svelte';
+	import { slideImage, slideSizes } from './SimpleVersion/UI/DevCarousel.svelte';
 	import Art from './SimpleVersion/Art.svelte';
+	import FeaturedGrid from './SimpleVersion/FeaturedGrid.svelte';
+	import { projects } from './SimpleVersion/featured.js';
+	import devItems from '#lib/db/dev-items.json';
 
 	const images = getContext('images');
+	const artCover = getContext('artThumbs')[projects[0].img];
+	const devCover = slideImage(images, devItems[0].image[0]);
 
 	let greenVisible = $state(false);
 	let showIntro = $state(false);
@@ -78,6 +84,27 @@
 	}
 </script>
 
+<svelte:head>
+	<link
+		rel="preload"
+		as="image"
+		data-section="art"
+		media="not all"
+		imagesrcset={artCover.sources.webp}
+		imagesizes={projects[0].sizes}
+		fetchpriority="high"
+	/>
+	<link
+		rel="preload"
+		as="image"
+		data-section="dev"
+		media="not all"
+		imagesrcset={devCover.sources.webp}
+		imagesizes={slideSizes}
+		fetchpriority="high"
+	/>
+</svelte:head>
+
 <svelte:window onhashchange={handleHashChange} />
 
 {#snippet switchSideButton()}
@@ -107,7 +134,6 @@
 		<About />
 	</section>
 	{#if greenVisible}{@render switchSideButton()}{/if}
-	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<section
 		class="main notebook-div flexbox"
 		style:background-color={selectedSide ? '#054830' : '#f5f0e8'}
@@ -116,7 +142,7 @@
 		{#if !greenVisible}
 			<!-- URL fragments are available to the browser before hydration. -->
 			<header id="art" class="entry">
-				<div class="content-block"><h1 class="content-title">Featured Work</h1></div>
+				<div class="content-block"><FeaturedGrid artOpen /></div>
 			</header>
 			<header id="dev" class="entry">
 				<div class="content-block"><h1 class="content-title">Projects</h1></div>
@@ -128,22 +154,20 @@
 				class:collapsed={selectedSide === 'right'}
 				inert={selectedSide === 'right'}
 				class:intro={showIntro}
-				onclick={() => (selectedSide === null ? handleClick('left') : void 0)}
-				role="button"
-				tabindex="0"
 			>
 				{#if chooserVisited}
-					<div
+					<button
+						onclick={() => handleClick('left')}
 						class="cover-all notebook-div flexbox"
 						inert={clicked}
 						class:dismissed={clicked}
 						in:fade={{ delay: 200, duration: 300 }}
 					>
-						<div class="cover-wrapper flexbox">
-							<p>Explore Dev Work</p>
-							<enhanced:img src={images['dev_pp.png'].default} alt="dev profile" />
-						</div>
-					</div>
+						<span class="cover-wrapper flexbox">
+							<span class="cover-label">Explore Dev Work</span>
+							<enhanced:img src={images['dev_pp.png'].default} alt="" />
+						</span>
+					</button>
 				{/if}
 				<div class="content-block" inert={!clicked}>
 					{#if visitedDev || devPrepared}<Dev loadSlides={visitedDev} />{/if}
@@ -160,22 +184,20 @@
 				class:collapsed={selectedSide === 'left'}
 				inert={selectedSide === 'left'}
 				class:intro={showIntro}
-				onclick={() => (selectedSide === null ? handleClick('right') : void 0)}
-				role="button"
-				tabindex="0"
 			>
 				{#if chooserVisited}
-					<div
+					<button
+						onclick={() => handleClick('right')}
 						class="cover-all notebook-div flexbox"
 						inert={clicked}
 						class:dismissed={clicked}
 						in:fade={{ delay: 200, duration: 300 }}
 					>
-						<div class="cover-wrapper flexbox">
-							<p>Explore Art Work</p>
-							<enhanced:img src={images['art_pp.png'].default} alt="art profile" />
-						</div>
-					</div>
+						<span class="cover-wrapper flexbox">
+							<span class="cover-label">Explore Art Work</span>
+							<enhanced:img src={images['art_pp.png'].default} alt="" />
+						</span>
+					</button>
 				{/if}
 				<div class="content-block" inert={!clicked}>
 					{#if visitedArt}<Art artOpen={selectedSide === 'right'} />{/if}
@@ -392,7 +414,7 @@
 				transform: scale(1.05);
 			}
 
-			p {
+			.cover-label {
 				text-align: center;
 				width: fit-content;
 				font-weight: 700;
@@ -453,7 +475,7 @@
 				align-items: flex-end;
 				background-color: #95ad9e;
 
-				p {
+				.cover-label {
 					background-color: #054830;
 					color: #b9c6ba;
 				}
@@ -506,7 +528,7 @@
 			}
 		}
 
-		.main .cover-all p {
+		.main .cover-all .cover-label {
 			font-size: 16px;
 		}
 

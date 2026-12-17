@@ -1,19 +1,11 @@
 <script>
 	import { restoreViewerFocus, showViewer, viewerEvents } from './UI/showViewer.js';
-	import { getContext } from 'svelte';
 	import Gallery from './UI/Gallery.svelte';
-	import FeaturedPic from './UI/FeaturedPic.svelte';
+	import FeaturedGrid from './FeaturedGrid.svelte';
 	import ArtDialogue from './UI/ArtDialogue.svelte';
-	import featuredData from '#lib/db/art-video.json';
+	import { projects } from './featured.js';
 
 	let { artOpen } = $props();
-	const thumbnails = getContext('artThumbs');
-	// Use the same candidate in the player preview to reuse the loaded grid image.
-	const projects = Object.values(featuredData).map((project, index) => {
-		const mobile = index === 0 ? 'calc(100vw - 24px)' : 'calc(50vw - 17px)';
-		const desktop = index < 2 ? 'min(488px, 50vw - 24px)' : 'min(320px, 33.333vw - 21px)';
-		return { ...project, sizes: `(max-width: 768px) ${mobile}, ${desktop}` };
-	});
 	let opener;
 	let selectedIndex = $state(null);
 	function closeViewer() {
@@ -25,21 +17,13 @@
 	}
 </script>
 
-<h1 class="content-title">Featured Work</h1>
-<div class="featured">
-	{#each projects as project, index (project.img)}
-		<FeaturedPic
-			img={thumbnails[project.img]}
-			sizes={artOpen ? project.sizes : '1px'}
-			priority={index === 0}
-			title={project.title}
-			onclick={(event) => {
-				opener = event.currentTarget;
-				selectedIndex = index;
-			}}
-		/>
-	{/each}
-</div>
+<FeaturedGrid
+	{artOpen}
+	onSelect={(index, button) => {
+		opener = button;
+		selectedIndex = index;
+	}}
+/>
 
 <h1 class="content-title">Gallery</h1>
 <Gallery {artOpen} />
@@ -57,18 +41,8 @@
 
 <style lang="scss">
 	/* Reuse the same Japanese fallback when a title moves from tile to viewer. */
-	.featured,
 	dialog {
 		--art-title-font: 'Nunito', 'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK JP', sans-serif;
-	}
-
-	.featured {
-		display: grid;
-		grid-template-columns: repeat(6, minmax(0, 1fr));
-		gap: 16px;
-	}
-
-	dialog {
 		width: 100%;
 		max-width: 100%;
 		height: 100dvh;
@@ -107,10 +81,6 @@
 	}
 
 	@media (max-width: 768px) {
-		.featured {
-			gap: 10px;
-		}
-
 		dialog {
 			gap: 24px;
 			padding: 48px 0 20px;

@@ -30,18 +30,7 @@
 <script>
 	import MediaLoader from './MediaLoader.svelte';
 
-	let {
-		mobileAv1,
-		mobile,
-		webm,
-		mp4,
-		poster,
-		active,
-		preparing,
-		label,
-		onBuffered,
-		loop = false
-	} = $props();
+	let { mobileAv1, mobile, webm, mp4, active, label, onBuffered, loop = false } = $props();
 	// Choose once per clip so rotating the device never restarts playback.
 	const sources = $derived.by(() => {
 		const compact =
@@ -54,18 +43,7 @@
 	});
 	let source = $derived(sources[0]);
 	let readySource = $state();
-	let showLoader = $state(false);
-	$effect(() => {
-		if (!active || !source || readySource === source) return;
-		const timer = setTimeout(() => (showLoader = true), 300);
-		return () => {
-			clearTimeout(timer);
-			showLoader = false;
-		};
-	});
-	// Avoid building the native toolbar while the first movie is hidden.
-	// Keep it mounted across movie changes, including an idle-prepared player.
-	let controlsReady = $state(false);
+	const showLoader = $derived(active && source && readySource !== source);
 	const failed = $derived(mp4 && !source);
 
 	// canplaythrough can fire with only a fraction of a second buffered.
@@ -84,6 +62,12 @@
 		}
 	}
 
+	function loaded(event) {
+		if (event.currentTarget.readyState < 2) return;
+		readySource = source;
+		checkBuffer(event);
+	}
+
 	function managePlayback(video) {
 		// Removing src alone does not cancel an in-flight media request.
 		function release() {
@@ -93,10 +77,15 @@
 		}
 		$effect(() => {
 			if (!source) {
-				controlsReady = true;
 				if (video.networkState !== video.NETWORK_EMPTY) release();
 			} else if (active) {
-				if (!loop) video.volume = savedAudio().volume;
+				// Read the preference on promotion. It may have changed while this
+				// player was preloading, and later renders must not reapply it.
+				if (!loop) {
+					const audio = savedAudio();
+					video.volume = audio.volume;
+					video.muted = audio.muted;
+				}
 				video.play().catch(() => {
 					/* Playback may be superseded by rapid navigation. */
 				});
@@ -113,24 +102,20 @@
 	{@attach managePlayback}
 	hidden={failed || (source && !active)}
 	inert={!active}
-	{poster}
-	muted={loop || savedAudio().muted}
+	muted
 	onvolumechange={(event) => {
 		if (!loop && active) rememberAudio(event.currentTarget);
 	}}
 	oncanplaythrough={checkBuffer}
 	onprogress={checkBuffer}
+	onplaying={loaded}
+	onloadeddata={loaded}
 	onloadstart={() => (readySource = undefined)}
-	onloadeddata={(e) => {
-		if (e.currentTarget.readyState < 2) return;
-		readySource = source;
-		controlsReady = !loop;
-	}}
 	src={source}
-	preload={preparing ? 'metadata' : 'auto'}
+	preload="auto"
 	{loop}
-	controls={!loop && controlsReady}
-	class:loading={!source || (!loop && readySource !== source)}
+	controls={!loop && active}
+	class:loading={!source || readySource !== source}
 	playsinline
 	aria-label={label}
 	onerror={(event) => {

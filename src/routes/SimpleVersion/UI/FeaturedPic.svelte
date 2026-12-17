@@ -1,14 +1,14 @@
 <script>
 	import Clapperboard from '@lucide/svelte/icons/clapperboard';
-	let { img, sizes, priority, title, onclick } = $props();
+	let { img, sizes, priority, preview, title, onclick } = $props();
 </script>
 
-<button {onclick} aria-label={`Watch ${title}`}>
+<button disabled={preview} {onclick} aria-label={`Watch ${title}`}>
 	<enhanced:img
 		src={img}
 		{sizes}
 		alt=""
-		loading="eager"
+		loading={preview ? 'lazy' : 'eager'}
 		fetchpriority={priority ? 'high' : 'auto'}
 		decoding="async"
 	/>
