@@ -28,7 +28,20 @@
 </script>
 
 <script>
-	let { mobileAv1, mobile, webm, mp4, poster, active, label, onBuffered, loop = false } = $props();
+	import MediaLoader from './MediaLoader.svelte';
+
+	let {
+		mobileAv1,
+		mobile,
+		webm,
+		mp4,
+		poster,
+		active,
+		preparing,
+		label,
+		onBuffered,
+		loop = false
+	} = $props();
 	// Choose once per clip so rotating the device never restarts playback.
 	const sources = $derived.by(() => {
 		const compact =
@@ -41,6 +54,15 @@
 	});
 	let source = $derived(sources[0]);
 	let readySource = $state();
+	let showLoader = $state(false);
+	$effect(() => {
+		if (!active || !source || readySource === source) return;
+		const timer = setTimeout(() => (showLoader = true), 300);
+		return () => {
+			clearTimeout(timer);
+			showLoader = false;
+		};
+	});
 	// Avoid building the native toolbar while the first movie is hidden.
 	// Keep it mounted across movie changes, including an idle-prepared player.
 	let controlsReady = $state(false);
@@ -105,7 +127,7 @@
 		controlsReady = !loop;
 	}}
 	src={source}
-	preload="auto"
+	preload={preparing ? 'metadata' : 'auto'}
 	{loop}
 	controls={!loop && controlsReady}
 	class:loading={!source || (!loop && readySource !== source)}
@@ -115,6 +137,9 @@
 		if (event.currentTarget.error && source) source = sources[sources.indexOf(source) + 1];
 	}}
 ></video>
+{#if showLoader}
+	<MediaLoader />
+{/if}
 {#if active && failed}
 	<p role="alert">
 		Unable to play this clip.

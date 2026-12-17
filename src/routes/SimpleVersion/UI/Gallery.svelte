@@ -93,6 +93,22 @@
 	let active = $state('All');
 	let expanded = $state(false);
 	let selectedIndex = $state(null);
+	// Reuse the same player on click. Ignore brief passes over tiles and touch scrolling.
+	let candidate = $state.raw(null);
+	let prepared = $state.raw(null);
+	function prepare(item) {
+		if ((item.video || item.motion) && !navigator.connection?.saveData) candidate = item;
+	}
+	$effect(() => {
+		const item = candidate;
+		if (!item || !artOpen || selectedIndex !== null || !layout[item.image]) return;
+		const timer = setTimeout(() => (prepared = item), 150);
+		return () => {
+			clearTimeout(timer);
+			prepared = null;
+		};
+	});
+	const viewerItem = $derived(selectedIndex === null ? prepared : filtered[selectedIndex]);
 	// Scrolling a tile into view can fire the observer during the opening
 	// click. Let the viewer take priority over building the hidden grid.
 	let gridPrepared = $state(false);
@@ -110,6 +126,10 @@
 	}
 	function closeViewer() {
 		restoreViewerFocus(opener);
+		// Restoring keyboard focus is not a new request to prepare the clip.
+		requestAnimationFrame(() => {
+			if (selectedIndex === null) opener = null;
+		});
 		selectedIndex = null;
 	}
 	let opener;
@@ -203,7 +223,17 @@
 			style:--share={position?.share}
 			style:--gaps={position?.gaps}
 			style:aspect-ratio={item.ratio}
+			onpointermove={(event) => {
+				if (event.pointerType === 'mouse') prepare(item);
+			}}
+			onpointerleave={() => (candidate = null)}
+			onfocus={(event) => {
+				if (event.currentTarget !== opener && event.currentTarget.matches(':focus-visible'))
+					prepare(item);
+			}}
+			onblur={() => (candidate = null)}
 			onclick={(event) => {
+				candidate = null;
 				opener = event.currentTarget;
 				selectedIndex = filtered.indexOf(item);
 			}}
@@ -241,11 +271,12 @@
 	</button>
 {/if}
 
-{#if selectedIndex !== null}
+{#if viewerItem}
 	<GalleryViewer
-		item={filtered[selectedIndex]}
-		previewSize={previewSize(layout[filtered[selectedIndex].image])}
-		neighbors={[filtered[offset(-1)], filtered[offset(1)]]}
+		open={selectedIndex !== null}
+		item={viewerItem}
+		previewSize={previewSize(layout[viewerItem.image])}
+		neighbors={selectedIndex === null ? [] : [filtered[offset(-1)], filtered[offset(1)]]}
 		{step}
 		onClose={closeViewer}
 	/>

@@ -1,7 +1,6 @@
 <script module>
 	// The browser only pays the initial native controls setup once per page.
 	let controlsInitialized = false;
-	let playerInitialized = false;
 </script>
 
 <script>
@@ -11,28 +10,11 @@
 	import GalleryVideo from './GalleryVideo.svelte';
 	import ViewerNav from './ViewerNav.svelte';
 
-	let { item, previewSize, neighbors, step, onClose } = $props();
+	let { item, open, previewSize, neighbors, step, onClose } = $props();
 	const images = getContext('images');
 	const videos = getContext('videos');
 	let motion = $derived(Boolean(item.video || item.motion));
 	const clip = $derived(item.video ?? item.motion);
-	// Loop tiles already show the exact first frame. Paint it in the dialog
-	// before paying the browser's one-time player setup cost. Movies with
-	// audio must still start directly from the user's gesture.
-	let firstFrame = $state.raw(
-		untrack(() => (!playerInitialized && (item.motion || item.loop) && item.poster ? item : null))
-	);
-	$effect(() => {
-		if (!firstFrame) return;
-		let timer;
-		const frame = requestAnimationFrame(() => {
-			timer = setTimeout(() => (firstFrame = null), 0);
-		});
-		return () => {
-			cancelAnimationFrame(frame);
-			clearTimeout(timer);
-		};
-	});
 	let videoBuffered = $derived(!clip);
 	const thumbnails = getContext('artThumbs');
 	let view = $derived(item);
@@ -58,18 +40,6 @@
 	// Only warm adjacent stills after navigation settles. Avoid fetching entire neighboring movies.
 	let settled = $state.raw(untrack(() => item));
 	let warm = $state.raw([]);
-	// Count the opening tap too. During repeated steps, keep
-	// the first frame visible until the next tap would normally have arrived.
-	let lastSelection = performance.now();
-	let scanDelay = $state(0);
-	function navigate(direction) {
-		const now = performance.now();
-		const interval = now - lastSelection;
-		scanDelay = interval < 220 ? Math.max(120, interval + 24) : 0;
-		lastSelection = now;
-		step(direction);
-	}
-	const deferClip = $derived(!!clip && scanDelay > 0 && item !== settled);
 	// The preview switches immediately. Keep the full still off the network
 	// until the loop has buffered, even if someone briefly toggles Still.
 	// Paused browsers may suspend buffering, so allow a settled Still to proceed.
@@ -80,9 +50,7 @@
 		return () => clearTimeout(timer);
 	});
 	const loadFull = $derived(
-		item.motion
-			? requestedStill || (videoBuffered && !deferClip)
-			: view === settled || warm.includes(view)
+		item.motion ? requestedStill || videoBuffered : view === settled || warm.includes(view)
 	);
 	const nearby = $derived.by(() => {
 		const options = item.views ? [item, ...item.views] : [];
@@ -95,24 +63,19 @@
 	const retained = $derived(warm.filter((next) => nearby.includes(next)));
 	$effect(() => {
 		const selected = view;
+		if (!open) return;
 		const canWarm = (!image || fullReady) && videoBuffered;
 		const candidates = nearby;
-		const timer = setTimeout(
-			() => {
-				settled = selected;
-				warm = canWarm ? [...new Set(candidates)] : retained;
-			},
-			clip && scanDelay ? scanDelay : 120
-		);
+		const timer = setTimeout(() => {
+			settled = selected;
+			warm = canWarm ? [...new Set(candidates)] : retained;
+		}, 120);
 		return () => clearTimeout(timer);
 	});
 	// Prepare native controls without a media source when a movie is one step away.
 	let preparedFor = $state.raw(null);
 	$effect(() => {
-		if (clip && !deferClip && firstFrame !== item) {
-			playerInitialized = true;
-			if (item.video && !item.loop) controlsInitialized = true;
-		}
+		if (open && item.video && !item.loop) controlsInitialized = true;
 		if (controlsInitialized || clip || !fullReady || !window.requestIdleCallback) return;
 		if (!neighbors.some((next) => next.video && !next.loop)) return;
 		const current = item;
@@ -141,7 +104,7 @@
 </script>
 
 <dialog
-	{@attach (dialog) => showViewer(dialog, onClose)}
+	{@attach (dialog) => (open ? showViewer(dialog, onClose) : undefined)}
 	aria-label={item.alt}
 	{...viewerEvents(onClose)}
 >
@@ -158,9 +121,13 @@
 					{#key item.poster}
 						<img src={item.poster} alt="" />
 					{/key}
+				{:else if item.video}
+					{#key item.image}
+						<enhanced:img src={thumbnails[item.image]} sizes={previewSize} alt="" />
+					{/key}
 				{/if}
-				{#if image}
-					{#if item.motion && !fullReady && (!deferClip || !motion)}
+				{#if open && image}
+					{#if item.motion && !fullReady}
 						<div class:pending={motion} {@attach releaseImages}>
 							<enhanced:img
 								src={thumbnails[view.image]}
@@ -192,7 +159,7 @@
 						</picture>
 					{/if}
 				{/if}
-				{#if (clip && !deferClip && firstFrame !== item) || preparedFor === item}
+				{#if clip || preparedFor === item}
 					<GalleryVideo
 						mobileAv1={clip && videos[`mobile/${clip}.webm`]}
 						mobile={clip && videos[`mobile/${clip}.mp4`]}
@@ -200,7 +167,8 @@
 						mp4={clip && videos[`${clip}.mp4`]}
 						loop={Boolean(item.motion || item.loop)}
 						poster={item.motion || item.loop ? item.poster : undefined}
-						active={motion}
+						active={open && motion}
+						preparing={!open}
 						label={item.alt}
 						onBuffered={() => (videoBuffered = true)}
 					/>
@@ -233,7 +201,7 @@
 			{/each}
 		</div>
 	{/if}
-	<ViewerNav step={navigate} />
+	<ViewerNav {step} />
 	<div hidden>
 		{#each retained as next (next.image)}
 			<div {@attach releaseImages}>
